@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TX BALL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071526;color:white;text-align:center;font-family:Arial}
+h1{color:#28e98a;font-size:35px}
+.stats{display:flex;justify-content:space-around}
+.stat{background:#142b43;padding:12px;border-radius:12px}
+#game{position:relative;width:100%;max-width:420px;height:570px;margin:auto;overflow:hidden;border:4px solid white;border-radius:18px;background:linear-gradient(#78d8ff,#d9f7ff)}
+#ball{position:absolute;width:36px;height:36px;border-radius:50%;left:75px;top:250px;background:radial-gradient(circle at 30% 30%,white,#ffd43b,#ed6200)}
+.pipe{position:absolute;width:55px;background:linear-gradient(90deg,#087c32,#35e878,#087c32);border:3px solid #08682c;border-radius:8px}
+button{background:#24e887;color:#06251a;border:0;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:bold;margin:8px}
+#message{position:absolute;top:40%;width:100%;color:#08213a;font-size:25px;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>⚽ TX BALL</h1>
+<p>FLY • AVOID • SCORE</p>
+<div class="stats">
+<div class="stat">SCORE<br><b id="score">0</b></div>
+<div class="stat">BEST<br><b id="best">0</b></div>
+<div class="stat">LEVEL<br><b id="level">1</b></div>
+</div>
+<div id="game">
+<div id="ball"></div>
+<div id="message">TAP START TO PLAY</div>
+</div>
+<button onclick="start()">▶ START / RESTART</button>
+<button onclick="jump()">⬆ JUMP</button>
+<button onclick="soundToggle()">🔊 SOUND</button>
+<script>
+const game=document.getElementById("game");
+const ball=document.getElementById("ball");
+const msg=document.getElementById("message");
+let y=250,v=0,score=0,running=false,obs=[],tick=0;
+let best=Number(localStorage.getItem("txbest")||0);
+let soundOn=true,audio=null;
+document.getElementById("best").textContent=best;
+
+function beep(f=500){
+if(!soundOn)return;
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+let o=audio.createOscillator(),g=audio.createGain();
+o.connect(g);g.connect(audio.destination);
+o.frequency.value=f;g.gain.value=.07;
+o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.1);
+o.stop(audio.currentTime+.1);
+}catch(e){}
+}
+function soundToggle(){
+soundOn=!soundOn;
+document.querySelectorAll("button")[2].textContent=soundOn?"🔊 SOUND":"🔇 MUTED";
+}
+function jump(){
+if(running){v=-6;beep(650)}
+}
+game.addEventListener("pointerdown",jump);
+
+function start(){
+clearInterval(window.loop);
+obs.forEach(o=>{o.a.remove();o.b.remove()});
+obs=[];y=250;v=0;score=0;tick=0;
+running=true;
+msg.style.display="none";
+ball.style.top=y+"px";
+document.getElementById("score").textContent=0;
+document.getElementById("level").textContent=1;
+window.loop=setInterval(update,25);
+}
+function end(){
+running=false;
+clearInterval(window.loop);
+beep(180);
+msg.innerHTML="GAME OVER<br>SCORE: "+score;
+msg.style.display="block";
+}
+function update(){
+v+=.20;
+y+=v;
+ball.style.top=y+"px";
+if(y<0||y>534){end();return}
+tick++;
+let level=Math.floor(score/5)+1;
+document.getElementById("level").textContent=level;
+
+if(tick%115===0){
+let top=65+Math.random()*150;
+let gap=Math.max(170,205-(level-1)*3);
+let a=document.createElement("div");
+let b=document.createElement("div");
+a.className=b.className="pipe";
+a.style.height=top+"px";a.style.top="0";
+b.style.height=(570-top-gap)+"px";b.style.bottom="0";
+game.append(a,b);
+obs.push({x:420,a,b,done:false});
+}
+for(let o of obs){
+o.x-=2.4+(level-1)*.1;
+o.a.style.left=o.x+"px";
+o.b.style.left=o.x+"px";
+if(!o.done&&o.x+55<75){
+o.done=true;score++;beep(850);
+document.getElementById("score").textContent=score;
+if(score>best){
+best=score;
+localStorage.setItem("txbest",best);
+document.getElementById("best").textContent=best;
+}
+}
+if(o.x<111&&o.x+55>75&&
+(y<o.a.offsetHeight||y+36>570-o.b.offsetHeight)){
+end();return;
+}
+}
+obs=obs.filter(o=>{
+if(o.x<-60){o.a.remove();o.b.remove();return false}
+return true;
+});
+}
+</script>
+</body>
+</html>
