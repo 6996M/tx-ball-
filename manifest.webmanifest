@@ -1,0 +1,11 @@
+{
+  "name": "TX BALL Football Game",
+  "short_name": "TX BALL",
+  "description": "Play the TX BALL mobile football game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071526",
+  "theme_color": "#071526"
+}
