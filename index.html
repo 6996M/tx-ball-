@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TX BALL</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#071526">
@@ -11,40 +11,72 @@
 *{box-sizing:border-box}
 body{margin:0;background:#071526;color:white;text-align:center;font-family:Arial}
 h1{color:#28e98a;font-size:34px}
-.stats{display:flex;justify-content:space-around;margin:15px}
-.stat{background:#142b43;padding:12px;border-radius:12px}
-#game{position:relative;width:100%;max-width:420px;height:570px;margin:auto;overflow:hidden;border:4px solid white;border-radius:18px;background:linear-gradient(#78d8ff,#d9f7ff)}
+.stats{display:flex;justify-content:space-around;flex-wrap:wrap;gap:7px;margin:12px}
+.stat{background:#142b43;padding:10px;border-radius:12px;min-width:65px}
+#game{position:relative;width:95%;max-width:420px;height:570px;margin:auto;overflow:hidden;border:4px solid white;border-radius:18px;background:linear-gradient(#78d8ff,#d9f7ff)}
 #ball{position:absolute;width:36px;height:36px;border-radius:50%;left:75px;top:250px;background:radial-gradient(circle at 30% 30%,white,#ffd43b,#ed6200);z-index:3}
 .pipe{position:absolute;width:55px;background:linear-gradient(90deg,#087c32,#35e878,#087c32);border:3px solid #08682c;border-radius:8px}
-button{background:#24e887;color:#06251a;border:0;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:bold;margin:8px}
+#coin{position:absolute;width:25px;height:25px;border-radius:50%;background:radial-gradient(circle,#fff49b,#ffb800,#d87900);border:3px solid #fff08a;z-index:2;display:none}
+button{background:#24e887;color:#06251a;border:0;border-radius:12px;padding:12px 15px;font-size:15px;font-weight:bold;margin:6px}
 #message{position:absolute;top:40%;width:100%;color:#08213a;font-size:25px;font-weight:bold;z-index:5}
 #ground{position:absolute;bottom:0;height:22px;background:#198c3b;width:100%}
+#shop{background:#142b43;margin:15px auto;padding:12px;border-radius:14px;max-width:420px}
 </style>
 </head>
 <body>
 <h1>⚽ TX BALL</h1>
-<p>FLY • AVOID • SCORE</p>
+<p>FLY • AVOID • COLLECT COINS</p>
 <div class="stats">
 <div class="stat">SCORE<br><b id="score">0</b></div>
 <div class="stat">BEST<br><b id="best">0</b></div>
+<div class="stat">COINS<br><b id="coins">0</b></div>
 <div class="stat">LEVEL<br><b id="level">1</b></div>
 </div>
 <div id="game">
 <div id="ball"></div>
+<div id="coin"></div>
 <div id="ground"></div>
 <div id="message">TAP START TO PLAY</div>
 </div>
 <button onclick="start()">▶ START / RESTART</button>
 <button onclick="jump()">⬆ JUMP</button>
 <button onclick="soundToggle()">🔊 SOUND</button>
+
+<div id="shop">
+<h2>🛒 BALL SHOP</h2>
+<p>Choose your ball color — 100 coins each</p>
+<button onclick="buyBall('blue')">🔵 BLUE</button>
+<button onclick="buyBall('purple')">🟣 PURPLE</button>
+<button onclick="buyBall('red')">🔴 RED</button>
+<button onclick="buyBall('gold')">🟡 GOLD</button>
+<p id="shopmsg">Your ball is ready!</p>
+</div>
+
 <script>
 const game=document.getElementById("game");
 const ball=document.getElementById("ball");
 const msg=document.getElementById("message");
+const coin=document.getElementById("coin");
 let y=250,v=0,score=0,running=false,obs=[],tick=0;
+let totalCoins=Number(localStorage.getItem("txcoins")||0);
 let best=Number(localStorage.getItem("txbest")||0);
 let soundOn=true,audio=null;
+let ballColor=localStorage.getItem("txballcolor")||"orange";
+
+const colors={
+orange:"radial-gradient(circle at 30% 30%,white,#ffd43b,#ed6200)",
+blue:"radial-gradient(circle at 30% 30%,white,#55c8ff,#075bdb)",
+purple:"radial-gradient(circle at 30% 30%,white,#d69cff,#7616c9)",
+red:"radial-gradient(circle at 30% 30%,white,#ff8585,#c90000)",
+gold:"radial-gradient(circle at 30% 30%,white,#fff36a,#d69a00)"
+};
+function applyColor(){
+ball.style.background=colors[ballColor]||colors.orange;
+}
+applyColor();
 document.getElementById("best").textContent=best;
+document.getElementById("coins").textContent=totalCoins;
+
 function beep(f=500){
 if(!soundOn)return;
 try{
@@ -65,11 +97,32 @@ function jump(){
 if(running){v=-6;beep(650)}
 }
 game.addEventListener("pointerdown",jump);
+
+function buyBall(color){
+if(ballColor===color){
+document.getElementById("shopmsg").textContent="You already have this ball!";
+return;
+}
+if(totalCoins<100){
+document.getElementById("shopmsg").textContent="Not enough coins! Collect more.";
+return;
+}
+totalCoins-=100;
+ballColor=color;
+localStorage.setItem("txcoins",totalCoins);
+localStorage.setItem("txballcolor",ballColor);
+document.getElementById("coins").textContent=totalCoins;
+document.getElementById("shopmsg").textContent="New ball purchased!";
+applyColor();
+beep(1000);
+}
+
 function start(){
 clearInterval(window.loop);
 obs.forEach(o=>{o.a.remove();o.b.remove()});
 obs=[];y=250;v=0;score=0;tick=0;
 running=true;
+coin.style.display="none";
 msg.style.display="none";
 ball.style.top=y+"px";
 document.getElementById("score").textContent=0;
@@ -80,7 +133,7 @@ function end(){
 running=false;
 clearInterval(window.loop);
 beep(180);
-msg.innerHTML="GAME OVER<br>SCORE: "+score;
+msg.innerHTML="GAME OVER<br>SCORE: "+score+"<br>COINS: "+totalCoins;
 msg.style.display="block";
 }
 function update(){
@@ -90,6 +143,7 @@ if(y<0||y>534){end();return}
 tick++;
 let level=Math.floor(score/5)+1;
 document.getElementById("level").textContent=level;
+
 if(tick%115===0){
 let top=65+Math.random()*150;
 let gap=Math.max(170,205-(level-1)*3);
@@ -123,6 +177,24 @@ obs=obs.filter(o=>{
 if(o.x<-60){o.a.remove();o.b.remove();return false}
 return true;
 });
+
+if(tick%170===0){
+coin.style.left="420px";
+coin.style.top=(100+Math.random()*350)+"px";
+coin.style.display="block";
+}
+if(coin.style.display==="block"){
+let cx=parseFloat(coin.style.left)-3;
+coin.style.left=cx+"px";
+if(cx<111&&cx+25>75&&y<parseFloat(coin.style.top)+25&&y+36>parseFloat(coin.style.top)){
+totalCoins+=5;
+localStorage.setItem("txcoins",totalCoins);
+document.getElementById("coins").textContent=totalCoins;
+coin.style.display="none";
+beep(1100);
+}
+if(cx<-30)coin.style.display="none";
+}
 }
 if("serviceWorker" in navigator){
 navigator.serviceWorker.register("./sw.js");
